@@ -142,7 +142,6 @@ If you are taking over this project and need to modify a specific feature, go he
 ---
 
 ## 7. CAN Transceiver & Pico 2W Subsystem `[TO DO]`
-*Owner: `[Assign Teammate]`*
 
 This subsystem is responsible for interfacing with the vehicle OBD-II port using the Raspberry Pi Pico 2W and Waveshare Pico-CAN-B transceiver.
 * **`[TO DO]`** Initialize SPI0 (`GP4`–`GP7`) and configure the MCP2515 for 500 kbps CAN.
