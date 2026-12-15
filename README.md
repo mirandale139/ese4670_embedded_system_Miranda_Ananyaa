@@ -124,10 +124,19 @@ If you are taking over this project and need to modify a specific feature, go he
 * **Change weather/map/news/Spotify API URLs or refresh timers:** `05_Network_Services.ino`.
 
 ---
+## 6. CAN Transceiver & Pico 2W Subsystem `[TO DO]`
 
-## 6. How to Build, Flash, and Run
+This subsystem is responsible for interfacing with the vehicle OBD-II port using the Raspberry Pi Pico 2W and Waveshare Pico-CAN-B transceiver.
+* **`[TO DO]`** Initialize SPI0 (`GP4`–`GP7`) and configure the MCP2515 for 500 kbps CAN.
+* **`[TO DO]`** Poll/decode the 7 OBD-II Mode `0x01` PIDs (`0x0D`, `0x0C`, `0x05`, `0x42`, `0x04`, `0x0F`, `0x11`).
+* **`[TO DO]`** Stream formatted ASCII packets over `UART0` (`GP0` TX at `115200` baud) matching the contract in **Section 3**.
+* **`[TO DO]`** Add build/flash instructions and Pico source file map here once finalized.
 
-### 6.1 Display Side
+---
+
+## 7. How to Build, Flash, and Run
+
+### 7.1 Display Side
 
 1. **Open the Project:** Open `main/main.ino` in Arduino IDE 2.x. All 7 `.ino` tabs will load automatically.
 2. **Board Settings:** Select **ESP32S3 Dev Module** (or Waveshare ESP32-S3-Touch-LCD-7) with **PSRAM enabled** (OPI PSRAM) as specified in the Waveshare wiki.
@@ -141,17 +150,7 @@ If you are taking over this project and need to modify a specific feature, go he
 5. **Connect Wi-Fi (Optional Apps):**
    * Open **Settings**, tap **Scan**, pick a **2.4 GHz** network (ESP32-S3 does not support 5 GHz), enter the password, and tap **Connect & Save**. Credentials persist in flash across reboots.
 
-### 6.2 AN Transceiver & Pico 2W Side `[TO DO]`
-
----
-
-## 7. CAN Transceiver & Pico 2W Subsystem `[TO DO]`
-
-This subsystem is responsible for interfacing with the vehicle OBD-II port using the Raspberry Pi Pico 2W and Waveshare Pico-CAN-B transceiver.
-* **`[TO DO]`** Initialize SPI0 (`GP4`–`GP7`) and configure the MCP2515 for 500 kbps CAN.
-* **`[TO DO]`** Poll/decode the 7 OBD-II Mode `0x01` PIDs (`0x0D`, `0x0C`, `0x05`, `0x42`, `0x04`, `0x0F`, `0x11`).
-* **`[TO DO]`** Stream formatted ASCII packets over `UART0` (`GP0` TX at `115200` baud) matching the contract in **Section 3**.
-* **`[TO DO]`** Add build/flash instructions and Pico source file map here once finalized.
+### 7.2 AN Transceiver & Pico 2W Side `[TO DO]`
 
 ---
 
