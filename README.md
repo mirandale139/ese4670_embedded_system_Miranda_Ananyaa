@@ -125,7 +125,9 @@ If you are taking over this project and need to modify a specific feature, go he
 
 ---
 
-## 6. How to Build, Flash, and Run (Display Side)
+## 6. How to Build, Flash, and Run
+
+### 6.1 Display Side
 
 1. **Open the Project:** Open `main/main.ino` in Arduino IDE 2.x. All 7 `.ino` tabs will load automatically.
 2. **Board Settings:** Select **ESP32S3 Dev Module** (or Waveshare ESP32-S3-Touch-LCD-7) with **PSRAM enabled** (OPI PSRAM) as specified in the Waveshare wiki.
@@ -138,6 +140,8 @@ If you are taking over this project and need to modify a specific feature, go he
    * Open the **Telemetry** app on the touchscreen to verify live data.
 5. **Connect Wi-Fi (Optional Apps):**
    * Open **Settings**, tap **Scan**, pick a **2.4 GHz** network (ESP32-S3 does not support 5 GHz), enter the password, and tap **Connect & Save**. Credentials persist in flash across reboots.
+
+### 6.2 AN Transceiver & Pico 2W Side `[TO DO]`
 
 ---
 
