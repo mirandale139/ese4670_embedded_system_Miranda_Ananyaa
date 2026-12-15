@@ -1,4 +1,4 @@
-# CarDashboard_UI — Screen Setup & Beginner Code Walkthrough
+# CarDashboard_UI — Screen Setup & Code Walkthrough
 
 Welcome to the `CarDashboard_UI` folder! This branch contains the complete touchscreen interface for the **Waveshare ESP32-S3 7-inch Touch LCD (800×480)** built with **LVGL (Light and Versatile Graphics Library)** and Arduino.
 
