@@ -6,7 +6,7 @@ This guide is written to set up the screen from scratch and understand how all 7
 
 ---
 
-## 1. Folder Structure Overview
+## 1. Folder structure overview
 
 Everything needed to compile and upload the dashboard lives together inside the `main/` folder:
 
@@ -29,9 +29,9 @@ Because all `.ino`, `.cpp`, and `.h` files are already inside `main/`, opening `
 
 ---
 
-## 2. How to Set Up the Screen (Step-by-Step)
+## 2. Step-by-step to set up the screen
 
-### Step A: Install Required Libraries in Arduino IDE
+### Step A: Install required libraries in Arduino IDE
 Open **Arduino IDE 2.x** $\rightarrow$ **Library Manager** (left sidebar) and install:
 1. **`lvgl`** (version **8.3.x** — do *not* install v9.x, as the API is different).
 2. **`ESP32_Display_Panel`** (by Espressif / Waveshare).
@@ -40,7 +40,7 @@ Open **Arduino IDE 2.x** $\rightarrow$ **Library Manager** (left sidebar) and in
 
 *(Built-in ESP32 libraries like `WiFi`, `HTTPClient`, `Preferences`, and `base64` come automatically with the ESP32 board package.)*
 
-### Step B: Configure Arduino IDE Board Settings
+### Step B: Configure Arduino IDE board settings
 In Arduino IDE, go to **Tools** and match these settings for the **Waveshare ESP32-S3-Touch-LCD-7**:
 * **Board:** `ESP32S3 Dev Module`
 * **USB CDC On Boot:** `Enabled` (so you can see Serial Monitor logs over USB)
@@ -48,7 +48,7 @@ In Arduino IDE, go to **Tools** and match these settings for the **Waveshare ESP
 * **PSRAM:** `OPI PSRAM` *(Critical! The 800×480 screen and Map images require PSRAM)*
 * **Partition Scheme:** `Huge APP (3MB No OTA/1MB SPIFFS)`
 
-### Step C: Flash and Run (UART DIP Switch)
+### Step C: Flash and run (UART DIP switch)
 On the back of the Waveshare 7" board, there is a tiny physical **UART DIP switch** (`UART1` / `UART2`):
 1. Flip the switch to **`UART1`**.
 2. Plug your USB-C cable into the board's **`USB`** port (right-most USB-C port).
@@ -57,7 +57,7 @@ On the back of the Waveshare 7" board, there is a tiny physical **UART DIP switc
 
 ---
 
-## 3. Dual-Core ESP32-S3 Multitasking (using Flags & Locks)
+## 3. Dual-Core ESP32-S3 multitasking (using Flags & Locks)
 The ESP32-S3 is a dual-core chip running FreeRTOS. **Core 0 **handles the low-level Wi-Fi/TCP-IP stack. **Core 1** runs two separate programs at the same time:
 
 1. Program 1: The UI thread (LVGL task) to draw the 800x480 screen, animate scrolling text, and detect finger taps.
@@ -74,19 +74,19 @@ Because these two tasks run independently and share the same screen, we decided 
 
 ---
 
-## 4. Plain-English Walkthrough of Every File
+## 4. Code walkthrough
 
-### `main.ino` — The Control Center
+### `main.ino` - The control center
 * **What it does:** Starts the hardware and coordinates all the other files.
 * **Key sections:**
-  * **API Keys & Defaults:** Stores your Geoapify Map key, Spotify tokens, and default GPS location/timezone.
-  * **App List (`APPS[]`):** A simple table listing all 8 apps, their icons, and their accent colors.
-  * **Global State:** Stores current car data (`can_speed_kmh`, `can_rpm`, etc.), current page, and Metric/Imperial setting.
-  * **UI Handles:** Pointers (`lv_obj_t *`) to labels and buttons so other files can update them.
+  * **API keys & defaults:** Stores your Geoapify Map key, Spotify tokens, and default GPS location/timezone.
+  * **App list (`APPS[]`):** A simple table listing all 8 apps, their icons, and their accent colors.
+  * **Global state:** Stores current car data (`can_speed_kmh`, `can_rpm`, etc.), current page, and Metric/Imperial setting.
+  * **UI handles:** Pointers (`lv_obj_t *`) to labels and buttons so other files can update them.
   * **`setup()`:** Connects to saved Wi-Fi, starts the 7" RGB LCD + touch screen, starts LVGL, and calls `build_dashboard_ui()`.
   * **`loop()`:** Runs forever, calling one function from each module (`poll_can_uart()`, `handle_weather_fetch()`, etc.) every 20 ms.
 
-### `01_Helpers_Nav.ino` — Tools & Page Switching
+### `01_Helpers_Nav.ino` — Tools & page switching
 * **What it does:** Holds small utility functions used by multiple files.
 * **Key functions:**
   * `switch_to_page(PageId target)`: Hides the old screen, shows the new app page, and highlights the active icon on the left dock.
@@ -94,7 +94,7 @@ Because these two tasks run independently and share the same screen, we decided 
   * `extract_json_num()` / `extract_json_str()`: Lightweight text search functions that pull values out of Weather and Spotify JSON responses without needing a heavy JSON library.
   * `PsramStream` & `png_draw_cb()`: Helpers that save downloaded map PNGs into external PSRAM memory and convert them into screen pixels (RGB565).
 
-### `02_UI_Callbacks.ino` — Button Taps & Sliders
+### `02_UI_Callbacks.ino` — Button taps & sliders
 * **What it does:** Every time your finger taps a button, toggles a switch, or drags a slider, LVGL calls a function in this file.
 * **Examples:**
   * `scan_btn_cb()` / `connect_btn_cb()`: Sets `req_wifi_scan = true` or `req_wifi_connect = true`.
@@ -102,19 +102,19 @@ Because these two tasks run independently and share the same screen, we decided 
   * `bright_slider_cb()`: Adjusts the transparency of a black overlay (`dim_overlay`) on top of the screen to dim the display.
   * `map_zoom_cb()` / `spotify_btn_cb()`: Changes map zoom or toggles Spotify play/pause and sets the matching request flag.
 
-### `03_UI_Pages.ino` — Drawing the Screen
+### `03_UI_Pages.ino` — Drawing the screen
 * **What it does:** Runs **once** at boot to create every visual element on the 800×480 screen.
 * **Key functions:**
   * `build_dashboard_ui()`: Creates the **Home Screen** (4×2 grid of app tiles), the **Left Navigation Dock** (80px wide), and the **Top Layer Overlays** (clock, Wi-Fi icon, bottom-right CPU/uptime HUD, and brightness dimmer).
   * `create_app_page()`: Builds the inside of each of the 8 app cards (Telemetry, Map, Spotify, Weather, Browser, News, Settings, and DashCam).
 
-### `04_CAN_Telemetry.ino` — Car Data Parser & Formatter
+### `04_CAN_Telemetry.ino` — Car data parser & formatter
 * **What it does:** Turns raw text from the Pico 2W into readable car stats on the Telemetry page.
 * **Key functions:**
   * `parse_can_telemetry_line()`: Uses `sscanf()` to read a line like `SPD:51,RPM:2075,COOL:77,BAT:14.1,LOAD:42,IAT:28,THR:35` and stores the numbers in the global variables.
   * `update_telemetry_text()`: Checks if a packet arrived in the last 2 seconds (`[LIVE (CAN 500 kbps)]` vs `[WAITING FOR PICO UART...]`), converts $\text{km/h} \rightarrow \text{mph}$ and $^{\circ}\text{C} \rightarrow {}^{\circ}\text{F}$ if Imperial is active, and updates `telem_body_lbl`.
 
-### `05_Network_Services.ino` — Internet APIs & 1-Second Clock
+### `05_Network_Services.ino` — Internet APIs & 1-second clock
 * **What it does:** Checks the volatile request flags in `loop()` and performs all Wi-Fi/HTTPS work.
 * **Key functions:**
   * `handle_wifi_tasks()`: Scans 2.4 GHz networks or connects and saves credentials to flash.
@@ -130,16 +130,16 @@ Because these two tasks run independently and share the same screen, we decided 
   * `init_can_uart()`: Starts `Serial1` at `115200` baud on `GPIO 44` (RX) and `GPIO 43` (TX).
   * `poll_can_uart()`: Reads incoming characters one by one without waiting. As soon as it sees a newline (`\n`), it hands the finished line to `parse_can_telemetry_line()` in `04_CAN_Telemetry.ino`.
 
-### Board Adapter Files (`esp_lv_adapter_arduino.*` & `esp_panel_board_custom_conf.h`)
+### Board adapter files (`esp_lv_adapter_arduino.*` & `esp_panel_board_custom_conf.h`)
 * **What they do:** Low-level Waveshare/Espressif hardware glue that configures the 800×480 RGB LCD pins, GT911 touch controller, and LVGL frame buffers. You normally do **not** need to edit these files.
 
 ---
 
-## 5. Trace Two Real Examples
+## 5. Two real examples
 
-### Example 1: What happens when you tap "Refresh" on the Weather page?
+### Example 1: What happens when we tap "Refresh" on the Weather page?
 1. **`03_UI_Pages.ino`** created the Refresh button and linked it to `weather_refresh_cb`.
-2. You tap the button $\rightarrow$ **`02_UI_Callbacks.ino`** runs `weather_refresh_cb()`, changes the text to `"Fetching live weather..."`, and sets `req_weather_fetch = true`.
+2. We tap the button $\rightarrow$ **`02_UI_Callbacks.ino`** runs `weather_refresh_cb()`, changes the text to `"Fetching live weather..."`, and sets `req_weather_fetch = true`.
 3. On the next cycle, **`main.ino`**'s `loop()` calls `handle_weather_fetch()` in **`05_Network_Services.ino`**.
 4. **`05_Network_Services.ino`** downloads the JSON, uses **`01_Helpers_Nav.ino`** to extract the numbers, locks LVGL, and updates the Weather labels.
 
