@@ -16,7 +16,7 @@ The two boards are powered independently via USB from a PC (or 5V supply) and sh
 flowchart LR
     PC["PC / Laptop<br/>(5V USB Power & Debug)"]
     CAN["Waveshare Pico-CAN-B<br/>MCP2515 (Loopback Mode)<br/>OBD-II 0x7DF <-> 0x7E8"]
-    PICO["Raspberry Pi Pico 2W<br/>obd_sim: Query, Decode,<br/>& UART0 Bridge"]
+    PICO["Raspberry Pi Pico 2W<br/>: Query, Decode,<br/>& UART0 Bridge"]
     ESP["Waveshare ESP32-S3<br/>7-inch Touch LCD<br/>LVGL 800x480 GUI"]
     CLOUD(("Wi-Fi / HTTPS APIs<br/>Open-Meteo, Geoapify,<br/>Spotify, BBC News, NTP"))
 
