@@ -35,6 +35,7 @@ flowchart LR
 | PC USB-C | ESP32-S3 **`UART`** port | 5V power, flashing (`UART1`), and Serial Monitor |
 
 The connections are illustrated below in the following diagram.
+
 ![Pico 2 W and Pico-CAN-B wired to the ESP32-S3 display](docs/pico_esp32_wiring.svg)
 
 > **Important Hardware Note (UART DIP Switch):** On the back of the Waveshare ESP32-S3-Touch-LCD-7, hardware `UART0` (`GPIO 43` TX / `GPIO 44` RX) is routed between `UART1` (USB-C) and `UART2` (JST header) via a physical DIP switch.
@@ -187,11 +188,77 @@ The Pico 2W + Waveshare Pico-CAN-B firmware implements an end-to-end OBD-II CAN 
    - Flip the physical DIP switch on the back of the display to **`UART2`** and press **RESET**.
    - Open the **Telemetry** app on the touchscreen to verify `[LIVE (CAN 500 kbps)]` data. If it stays on `[WAITING FOR PICO UART...]`, recheck the DIP switch and the `GP0` wire.
 
+---
+
+## 8. Transitioning to a Real Vehicle
+
+In its default configuration, the Pico operates in MCP2515 loopback mode and simulates both the scan tool and the ECU. To read live data from a vehicle, the hardware connections and a small part of `obd_sim.c` must change. The ESP32-S3 dashboard requires no modification, as it receives the same UART packet format in both cases.
+
+> **Note:** This firmware issues read-only Mode `0x01` requests. Other OBD-II modes (for example, Mode `0x04`, which clears fault codes) must not be sent.
+
+### 8.1 Hardware
+
+1. **CAN connection.** Connect the Pico-CAN-B terminal to the vehicle's OBD-II port:
+
+   | Pico-CAN-B | OBD-II pin | Signal |
+   |---|---|---|
+   | CAN-H | `6` | CAN High |
+   | CAN-L | `14` | CAN Low |
+   | GND | `5` | Signal ground |
+
+   No level conversion is required for the CAN signals, since the onboard transceiver interfaces directly with the bus.
+
+2. **Termination.** Set the Pico-CAN-B 120 Ω switch to **OFF**. The vehicle bus is already terminated at both ends.
+
+3. **Power.** The Pico and the display operate from 5 V, whereas the vehicle supplies approximately 12–14.5 V with voltage spikes. Power both boards through an automotive-rated 12 V to 5 V USB adapter (at least 2 A) plugged into the accessory socket. **OBD-II pin 16 (+12 V) must not be connected to either board.**
+
+4. **Dashboard link.** The UART wiring (Pico `GP0` to ESP32 `UART2 RXD`, common `GND`) is unchanged.
+
+5. **Ignition.** The ignition must be on; most ECUs do not respond when the vehicle is off.
+
+Check for the number of CAN IDs. 11-bit IDs are common on vehicles sold since 2008, but others using 250 kbps or 29-bit IDs require changes in the software.
+
+### 8.2 Firmware changes (`obd_sim.c`)
+
+1. **Disable the simulator.** Guard the simulated ECU (`ecu_handle()`, `pid_data()`, `support_mask()`, `SUPPORTED[]`) with a `SIM_MODE` compile-time flag.
+2. **Use normal mode.** Request `CANCTRL = 0x00` instead of `0x40`, and verify `CANSTAT >> 5 == 0`. Confirm the bit timing is 500 kbps for a 16 MHz oscillator (`CNF1 = 0x00`, `CNF2 = 0xD0`, `CNF3 = 0x82`), as loopback mode does not exercise it.
+3. **Filter incoming frames.** Replace the accept-all setting (`RXB0CTRL = 0x60`) with a mask of `0x7F8` and a filter of `0x7E8`, so that only ECU replies (`0x7E8`–`0x7EF`) are received.
+4. **Wait for the real reply.** Remove the local `ecu_handle()` call in `query()`, since requests are no longer looped back. Poll `can_recv()` for up to approximately 100 ms before reporting a timeout.
+5. **Flag stale data.** When a query times out, mark that value invalid rather than resending the previous reading as current.
+
+### 8.3 Expected behavior
+
+* Query the support bitmaps (`0x00`, `0x20`, `0x40`) at start-up and poll only the supported PIDs.
+* Speed and RPM read zero when the vehicle is stationary or the engine is off.
+* If the ECU responds slowly, reduce the polling rate or the number of PIDs.
+
+### 8.4 Safety
+
+* Complete bench testing before using the system in a moving vehicle.
+* Do not operate the touchscreen while driving. Secure the display and cabling away from pedals, airbags and the steering wheel.
+* This is a prototype and must not be relied upon for safety-critical readings.
+
+### 8.5 Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| `no response` for all PIDs | Ignition off, incorrect bit rate, CAN-H/CAN-L swapped, or termination switch still ON |
+| `TX timeout` | No other node on the bus, a wiring fault, or incorrect bit timing |
+| Only some values update | The vehicle does not support those PIDs |
+| Dashboard shows `[WAITING FOR PICO UART...]` | UART fault: check the DIP switch and the `GP0` and `GND` wires |
 
 ---
 
-## 8. Reference Links & Resources
+## 9. Reference Links & Resources
+
 - **Display Hardware & Pinout Datasheet:** [Waveshare ESP32-S3-Touch-LCD-7 Docs](https://docs.waveshare.com/ESP32-S3-Touch-LCD-7)
 - **CAN Transceiver Hardware Wiki:** [Waveshare Pico-CAN-B Wiki](https://www.waveshare.com/wiki/Pico-CAN-B)
+- **CAN Transceiver Schematic:** [Pico-CAN-B Schematic (PDF)](https://files.waveshare.com/upload/1/13/PICO-CAN-B-sch.pdf)
+- **CAN Controller Datasheet (registers, filters, modes):** [Microchip MCP2515 Family Data Sheet (PDF)](https://cdn.sparkfun.com/assets/1/0/e/4/0/MCP2515-Family-Data-Sheet-DS20001801K.pdf)
+- **OBD-II PIDs and Formulas:** [Wikipedia: OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs)
+- **OBD-II CAN Message Format (0x7DF / 0x7E8):** [CSS Electronics OBD2 PID Overview](https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979)
+- **OBD-II Connector Pinout:** [OBDTester: OBD2 Connector](https://obdtester.com/obd2_connector)
+- **OBD-II Hardware Overview:** [SparkFun: Getting Started with OBD-II](https://learn.sparkfun.com/tutorials/getting-started-with-obd-ii/all)
+- **OBD-II over CAN Standard:** [ISO 15765-4](https://www.iso.org/standard/46045.html)
 - **Spotify Developer Dashboard (Token Management):** [Spotify App Dashboard](https://developer.spotify.com/dashboard/60361173caed49f5b71999d877d0cb9b)
 - **Geoapify Map API Keys:** [Geoapify Project Keys](https://myprojects.geoapify.com/api/CY6tuMZS12SEfjmqXoZa/keys)
