@@ -27,12 +27,15 @@ flowchart LR
     ESP <--> CLOUD
 ```
 
-### Physical Wiring Table
+### Physical Wiring Table and Diagram
 | From | To | Signal / Purpose |
 | :--- | :--- | :--- |
 | Pico 2W `GP0` (`UART0 TX`) | ESP32-S3 `UART2` JST `RXD` (`GPIO 44`) | Live ASCII telemetry stream (3.3V logic) |
 | Pico 2W `GND` | ESP32-S3 `UART2` JST `GND` | Common ground reference (required) |
 | PC USB-C | ESP32-S3 **`UART`** port | 5V power, flashing (`UART1`), and Serial Monitor |
+
+The connections are illustrated below in the following diagram.
+![Pico 2 W and Pico-CAN-B wired to the ESP32-S3 display](docs/pico_esp32_wiring.svg)
 
 > **Important Hardware Note (UART DIP Switch):** On the back of the Waveshare ESP32-S3-Touch-LCD-7, hardware `UART0` (`GPIO 43` TX / `GPIO 44` RX) is routed between `UART1` (USB-C) and `UART2` (JST header) via a physical DIP switch.
 > * Set the switch to **`UART1`** when uploading new Arduino code.
