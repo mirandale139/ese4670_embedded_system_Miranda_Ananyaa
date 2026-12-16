@@ -59,9 +59,11 @@ On the back of the Waveshare 7" board, there is a tiny physical **UART DIP switc
 
 ## 3. Dual-Core ESP32-S3 Multitasking (using Flags & Locks)
 The ESP32-S3 is a dual-core chip running FreeRTOS. **Core 0 **handles the low-level Wi-Fi/TCP-IP stack. **Core 1** runs two separate programs at the same time:
+
 1. Program 1: The UI thread (LVGL task) to draw the 800x480 screen, animate scrolling text, and detect finger taps.
 2. Program 2: The Worker thread (Arduino loop()) to do the slow or heavy tasks such as fetching Wi-Fi APIs, decoding map PNGs, and reading UART bytes from the Pico 2W.
 Because these two tasks run independently and share the same screen, we decided to follow two strict rules to prevent freezes and crashes
+
 1. **Rule 1: Use Flags for slow tasks to prevent freezes.** Never make a Wi-Fi or HTTP request inside a button callback because if you do, the UI task pauses while waiting for the internet and freezes the screen. Instead, tapping a button simply sets a boolean flag (such as `req_weather_fetch = true;`) and exit immediately. Then the Worker task `loop()` seees the flag a few milliseconds later and safely downloads the data in the background.
 2. **Rule 2: Use Locks before updating the screen to prevent crashes.** If `loop()` changes a label's text at the exact moment LVGL is reading it to draw pixels, a race condition occurs and causes visual crash. Instead, whenever `loop()` needs to update any text or image on the screen, wrap the update in a mutex lock:
    ```cpp
