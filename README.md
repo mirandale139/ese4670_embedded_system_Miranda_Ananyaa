@@ -155,6 +155,35 @@ The Pico 2W + Waveshare Pico-CAN-B firmware implements an end-to-end OBD-II CAN 
 
 ### 7.2 CAN Transceiver & Pico 2W Side (`obd_sim`)
 
+1. **Install the toolchain (one time):**
+   - Install **Visual Studio Code** (tested on 1.101.0).
+   - Open the **Extensions** panel, search for **Raspberry Pi Pico** (publisher: Raspberry Pi), and click **Install**.
+   - The extension downloads and manages the Pico SDK, ARM compiler, CMake, Ninja and `picotool`, so none of these need to be installed separately.
+   - This project was built with **Pico SDK `2.3.1`**, **toolchain `15_2_Rel1`** and **picotool `2.3.1`** (these match the header of `CMakeLists.txt`).
+2. **Open / import the project:**
+   - Make sure the Waveshare **Pico-CAN-B** example `lib/` folder (containing `MCP2515/` and `Config/`) sits next to `obd_sim.c`.
+   - In VS Code choose **File > Open Folder** and open the `spi_check/` folder. When the extension asks to configure the project, accept. (If it doesn't, press `Ctrl+Shift+P` and run **Raspberry Pi Pico: Import Project**.)
+3. **Extension settings for the Pico 2 W:**
+   - **Board:** `pico2_w` (Raspberry Pi Pico 2 W). This must match the line `set(PICO_BOARD pico2_w ...)` in `CMakeLists.txt`.
+   - **Architecture:** Arm (Cortex-M33, the default for the Pico 2 W). Do not select RISC-V.
+   - **SDK version:** `2.3.1`  |  **Toolchain:** `15_2_Rel1`  |  **picotool:** `2.3.1`
+   - **Build type:** `Release` (use `Debug` only if you plan to attach a debugger).
+   - **Stdio:** USB output is **enabled** and hardware UART output is **disabled** for both targets in `CMakeLists.txt`.
+4. **Build:**
+   - Click **Compile** in the Raspberry Pi Pico sidebar (or the status-bar build button).
+   - If the build fails with `cannot find MCP2515.h`, the `lib/` folder is missing or in the wrong place. If it fails with `undefined reference to MCP2515_Init` or `DEV_Module_Init`, the Waveshare `lib/` source files need to be added to `add_executable(obd_sim ...)` in `CMakeLists.txt`.
+5. **Flash the Pico 2 W:**
+   - Hold the **BOOTSEL** button on the Pico, plug in the USB cable, then release the button. A drive named **`RP2350`** appears.
+   - Drag `build/spi_check.uf2` onto the drive first to verify the CAN chip, then do the same with `build/obd_sim.uf2` for the real program. (Alternatively, use **Run Project (USB)** in the extension sidebar.) The Pico reboots automatically after the copy.
+6. **Check the output on USB (serial monitor):**
+   - Open any serial monitor on the Pico's USB port.
+   - `spi_check` should print `Loopback Mode Active` and then `--> PASS` every second.
+   - `obd_sim` waits 5 seconds (`boot 0` … `boot 4`), prints `CAN mode = 2 (loopback)`, then prints a `[CAN->DEC] SPD:...,RPM:...` line about every 250 ms.
+7. **Run with telemetry:**
+   - Connect the Pico 2W (`GP0` $\rightarrow$ `UART2 RXD`, `GND` $\rightarrow$ `UART2 GND`) and power both boards from USB. Do not connect 5V between them.
+   - Flip the physical DIP switch on the back of the display to **`UART2`** and press **RESET**.
+   - Open the **Telemetry** app on the touchscreen to verify `[LIVE (CAN 500 kbps)]` data. If it stays on `[WAITING FOR PICO UART...]`, recheck the DIP switch and the `GP0` wire.
+
 
 ---
 
