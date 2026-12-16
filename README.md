@@ -109,7 +109,7 @@ flowchart TD
 
 ---
 
-## 5. Quick Guide: Where to Find & Change Things
+## 5. Quick Guide
 - **Change API keys (Geoapify / Spotify) or default GPS/timezone:** Top of `main.ino`.
 - **Add or remove a CAN telemetry signal (PID):**
   1. Add the PID query/decode in the Pico `obd_sim` source and append it to the `snprintf` packet.
@@ -154,9 +154,7 @@ The Pico 2W + Waveshare Pico-CAN-B firmware implements an end-to-end OBD-II CAN 
    - Open **Settings**, tap **Scan**, pick a **2.4 GHz** network (ESP32-S3 does not support 5 GHz), enter the password, and tap **Connect & Save**. Credentials persist in flash across reboots.
 
 ### 7.2 CAN Transceiver & Pico 2W Side (`obd_sim`)
-1. Build the Pico SDK project (`cmake` / `ninja`) with USB stdio enabled (`pico_enable_stdio_usb(<target> 1)`) and UART stdio disabled (`pico_enable_stdio_uart(<target> 0)`) so `printf` debug logs do not mix with the `uart0` telemetry stream.
-2. Flash the `.uf2` to the Pico 2W over Micro-USB.
-3. Optional verification: Open the Pico's USB serial monitor at `115200` baud to confirm `CAN mode = 2 (2 = loopback)` and `[CAN->DEC] SPD:...` output every `250 ms`.
+
 
 ---
 
